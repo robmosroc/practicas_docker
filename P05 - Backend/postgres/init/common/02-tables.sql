@@ -1,0 +1,54 @@
+-- Recuperar los nombres de los usuarios y la base de datos.
+\getenv app_user POSTGRES_APP_USER
+\getenv admin_user POSTGRES_USER
+\getenv db_name POSTGRES_DB
+
+-- Crear la tabla de biblioteca.
+CREATE TABLE IF NOT EXISTS public.biblioteca (
+    id_biblioteca SERIAL PRIMARY KEY,
+    nombre VARCHAR(100),
+    direccion VARCHAR(150)
+);
+
+-- Crear la tabla de libro.
+CREATE TABLE IF NOT EXISTS public.libro (
+    id_libro SERIAL PRIMARY KEY,
+    titulo VARCHAR(100),
+    autor VARCHAR(100),
+    anio INT,
+    id_biblioteca INT,
+    FOREIGN KEY (id_biblioteca)
+        REFERENCES public.biblioteca(id_biblioteca)
+);
+
+-- Permitir la conexión a la base de datos.
+GRANT CONNECT ON DATABASE :"db_name"
+TO :"app_user";
+
+-- Permitir utilizar el esquema public.
+GRANT USAGE ON SCHEMA public
+TO :"app_user";
+
+-- Permisos sobre las tablas existentes.
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON ALL TABLES IN SCHEMA public
+TO :"app_user";
+
+-- Permisos sobre las secuencias.
+GRANT USAGE, SELECT
+ON ALL SEQUENCES IN SCHEMA public
+TO :"app_user";
+
+-- Permisos por defecto para futuras tablas.
+ALTER DEFAULT PRIVILEGES
+FOR ROLE :"admin_user"
+IN SCHEMA public
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON TABLES TO :"app_user";
+
+-- Permisos por defecto para futuras secuencias.
+ALTER DEFAULT PRIVILEGES
+FOR ROLE :"admin_user"
+IN SCHEMA public
+GRANT USAGE, SELECT
+ON SEQUENCES TO :"app_user";
