@@ -6,9 +6,8 @@ import 'package:postgres/postgres.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
-import '../services/users_service.dart';
+import '../services/libros_service.dart';
 import '../utils/json_response.dart';
-
 
 // ===================================
 // REGISTRO DE RUTAS
@@ -16,41 +15,35 @@ import '../utils/json_response.dart';
 
 void registerBookRoutes(
   Router router,
-  UsersService service,
+  LibrosService service,
 ) {
 
-  // ---------------------------------
-  // GET /api/users
-  // Obtener todos los usuarios.
-  // ---------------------------------
+  // GET /api/books
+  // Obtener todos los libros.
 
   router.get('/api/books', (Request request) async {
     try {
-      final users = await service.getAllUsers();
+      final books = await service.getAllLibros();
 
       return jsonResponse({
-        'total': users.length,
-        'data': users.map((user) => user.toJson()).toList(),
+        'total': books.length,
+        'data': books.map((book) => book.toJson()).toList(),
       });
-
     } catch (error) {
       return _handleError(error);
     }
   });
 
+  // GET /api/books/:id
+  // Obtener un libro por ID.
 
-  // ---------------------------------
-  // GET /api/users/:id
-  // Obtener un usuario por ID.
-  // ---------------------------------
-
-  router.get('/api/users/<id>', (
+  router.get('/api/books/<id>', (
     Request request,
     String id,
   ) async {
-    final userId = int.tryParse(id);
+    final bookId = int.tryParse(id);
 
-    if (userId == null) {
+    if (bookId == null) {
       return jsonResponse(
         {'error': 'El identificador no es válido.'},
         statusCode: 400,
@@ -58,37 +51,32 @@ void registerBookRoutes(
     }
 
     try {
-      final user = await service.getUserById(userId);
+      final book = await service.getLibroById(bookId);
 
-      if (user == null) {
+      if (book == null) {
         return jsonResponse(
-          {'error': 'Usuario no encontrado.'},
+          {'error': 'Libro no encontrado.'},
           statusCode: 404,
         );
       }
 
       return jsonResponse({
-        'data': user.toJson(),
+        'data': book.toJson(),
       });
-
     } on ArgumentError catch (error) {
       return jsonResponse(
         {'error': error.message.toString()},
         statusCode: 400,
       );
-
     } catch (error) {
       return _handleError(error);
     }
   });
 
+  // POST /api/books
+  // Crear un libro.
 
-  // ---------------------------------
-  // POST /api/users
-  // Crear un usuario.
-  // ---------------------------------
-
-  router.post('/api/users', (Request request) async {
+  router.post('/api/books', (Request request) async {
     final parsed = await _readJsonBody(request);
 
     if (parsed.errorResponse != null) {
@@ -97,54 +85,58 @@ void registerBookRoutes(
 
     final body = parsed.data!;
 
-    final name = body['name'];
-    final email = body['email'];
+    final titulo = body['titulo'];
+    final autor = body['autor'];
+    final anio = body['anio'];
+    final idBiblioteca = body['id_biblioteca'];
 
-    if (name is! String || email is! String) {
+    if (titulo is! String ||
+        autor is! String ||
+        anio is! num ||
+        idBiblioteca is! num) {
       return jsonResponse(
-        {'error': 'Los campos name y email son obligatorios.'},
+        {
+          'error': 'Los campos titulo, autor, anio e id_biblioteca son obligatorios.',
+        },
         statusCode: 400,
       );
     }
 
     try {
-      final user = await service.createUser(
-        name: name,
-        email: email,
+      final book = await service.createLibro(
+        titulo: titulo,
+        autor: autor,
+        anio: anio.toInt(),
+        idBiblioteca: idBiblioteca.toInt(),
       );
 
       return jsonResponse(
-        {'data': user.toJson()},
+        {'data': book.toJson()},
         statusCode: 201,
         headers: {
-          'location': '/api/users/${user.id}',
+          'location': '/api/books/${book.id}',
         },
       );
-
     } on ArgumentError catch (error) {
       return jsonResponse(
         {'error': error.message.toString()},
         statusCode: 400,
       );
-
     } catch (error) {
       return _handleError(error);
     }
   });
 
+  // PUT /api/books/:id
+  // Actualizar un libro.
 
-  // ---------------------------------
-  // PUT /api/users/:id
-  // Actualizar un usuario.
-  // ---------------------------------
-
-  router.put('/api/users/<id>', (
+  router.put('/api/books/<id>', (
     Request request,
     String id,
   ) async {
-    final userId = int.tryParse(id);
+    final bookId = int.tryParse(id);
 
-    if (userId == null) {
+    if (bookId == null) {
       return jsonResponse(
         {'error': 'El identificador no es válido.'},
         statusCode: 400,
@@ -159,46 +151,52 @@ void registerBookRoutes(
 
     final body = parsed.data!;
 
-    final name = body['name'];
-    final email = body['email'];
+    final titulo = body['titulo'];
+    final autor = body['autor'];
+    final anio = body['anio'];
+    final idBiblioteca = body['id_biblioteca'];
 
-    if (name is! String || email is! String) {
+    if (titulo is! String ||
+        autor is! String ||
+        anio is! num ||
+        idBiblioteca is! num) {
       return jsonResponse(
-        {'error': 'Los campos name y email son obligatorios.'},
+        {
+          'error': 'Los campos titulo, autor, anio e id_biblioteca son obligatorios.',
+        },
         statusCode: 400,
       );
     }
 
     try {
-      final user = await service.updateUser(
-        id: userId,
-        name: name,
-        email: email,
+      final book = await service.updateLibro(
+        id: bookId,
+        titulo: titulo,
+        autor: autor,
+        anio: anio.toInt(),
+        idBiblioteca: idBiblioteca.toInt(),
       );
 
-      if (user == null) {
+      if (book == null) {
         return jsonResponse(
-          {'error': 'Usuario no encontrado.'},
+          {'error': 'Libro no encontrado.'},
           statusCode: 404,
         );
       }
 
       return jsonResponse({
-        'data': user.toJson(),
+        'data': book.toJson(),
       });
-
     } on ArgumentError catch (error) {
       return jsonResponse(
         {'error': error.message.toString()},
         statusCode: 400,
       );
-
     } catch (error) {
       return _handleError(error);
     }
   });
 }
-
 
 // ===================================
 // VALIDACIÓN DEL CUERPO JSON
@@ -236,7 +234,6 @@ Future<_JsonBodyResult> _readJsonBody(
 
   try {
     decoded = jsonDecode(await request.readAsString());
-
   } on FormatException {
     return _JsonBodyResult.failure(
       jsonResponse(
@@ -259,25 +256,20 @@ Future<_JsonBodyResult> _readJsonBody(
   return _JsonBodyResult.success(decoded);
 }
 
-
 // ===================================
 // GESTIÓN DE ERRORES
 // ===================================
 
 Response _handleError(Object error) {
-  stderr.writeln('Error en UsersRepository/UsersService: $error');
+  stderr.writeln('Error en BooksRepository/BooksService: $error');
 
-  // Correo electrónico duplicado.
-  if (error is ServerException && error.code == '23505') {
+  if (error is ServerException && error.code == '23503') {
     return jsonResponse(
-      {
-        'error': 'Ya existe un usuario con ese correo electrónico.',
-      },
-      statusCode: 409,
+      {'error': 'La biblioteca indicada no existe.'},
+      statusCode: 400,
     );
   }
 
-  // Error interno.
   return jsonResponse(
     {'error': 'Error interno del servidor.'},
     statusCode: 500,

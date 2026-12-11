@@ -1,3 +1,4 @@
+
 import 'dart:io';
 
 import 'package:shelf/shelf_io.dart' as shelf_io;
@@ -7,10 +8,11 @@ import 'config/app_config.dart';
 
 import 'database/postgres/postgres_database.dart';
 
-import 'repositories/users_repository.dart';
+import 'repositories/libros_repository.dart';
+import 'repositories/bibliotecas_repository.dart';
 
-import 'services/users_service.dart';
-
+import 'services/libros_service.dart';
+import 'services/bibliotecas_service.dart';
 
 // ===================================
 // INFRAESTRUCTURA DE LA APLICACIÓN
@@ -74,7 +76,6 @@ class _DatabaseRuntime {
   }
 }
 
-
 // Instancia compartida durante la vida del proceso Dart.
 final _runtime = _DatabaseRuntime(
   AppConfig.fromEnvironment(),
@@ -83,7 +84,6 @@ final _runtime = _DatabaseRuntime(
 HttpServer? _activeServer;
 bool _shutdownRegistered = false;
 bool _shuttingDown = false;
-
 
 // ===================================
 // CIERRE DEL SERVIDOR
@@ -115,7 +115,6 @@ void _registerShutdownHandler() {
   });
 }
 
-
 // ===================================
 // INICIAR SERVIDOR
 // ===================================
@@ -133,19 +132,27 @@ Future<HttpServer> startServer() async {
   // Inicializar las bases de datos.
   await _runtime.connect();
 
-  // Crear repositorios.
-  final usersRepository = UsersRepository(
+  final librosRepository = LibrosRepository(
     _runtime.postgres,
   );
 
-  // Crear servicios.
-  final usersService = UsersService(
-    usersRepository,
+  final bibliotecasRepository = BibliotecasRepository(
+    _runtime.postgres,
+  );
+
+
+  final librosService = LibrosService(
+    librosRepository,
+  );
+
+  final bibliotecasService = BibliotecasService(
+    bibliotecasRepository,
   );
 
   // Construir el handler.
   final handler = createHandler(
-    usersService: usersService
+    librosService: librosService,
+    bibliotecasService: bibliotecasService,
   );
 
   // Iniciar servidor HTTP.
